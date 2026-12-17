@@ -1,5 +1,7 @@
 # Clinical Trials Analytics & Termination Risk Platform
 
+**Live Demo:** https://clinical-trials-analytics.onrender.com
+
 An end-to-end clinical research data engineering, SQL analytics, and machine learning platform powered by the **ClinicalTrials.gov v2 REST API**. Built to evaluate phase-by-phase trial attrition, Research Triangle Park (NC/RTP) site capacity, multi-year enrollment trends, and pre-launch termination risk.
 
 ---
