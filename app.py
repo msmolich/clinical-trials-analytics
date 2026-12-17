@@ -234,8 +234,7 @@ def render_explorer_tab(db_path: Path) -> None:
             else {"lat": float(map_df["latitude"].mean()), "lon": float(map_df["longitude"].mean())}
         )
         zoom = 6.5 if nc_only else 3.0
-        fig_map = px.scatter_mapbox(
-            map_df,
+        map_kwargs = dict(
             lat="latitude",
             lon="longitude",
             color="overall_status",
@@ -253,10 +252,13 @@ def render_explorer_tab(db_path: Path) -> None:
             },
             zoom=zoom,
             center=center,
-            mapbox_style="open-street-map",
             title="Primary Trial Site Geographic Distribution",
             height=460,
         )
+        if hasattr(px, "scatter_map"):
+            fig_map = px.scatter_map(map_df, map_style="open-street-map", **map_kwargs)
+        else:
+            fig_map = px.scatter_mapbox(map_df, mapbox_style="open-street-map", **map_kwargs)
         fig_map.update_traces(marker={"size": 10, "opacity": 0.85})
         fig_map.update_layout(margin={"r": 0, "t": 40, "l": 0, "b": 0})
         st.plotly_chart(fig_map, use_container_width=True)
