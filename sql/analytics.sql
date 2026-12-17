@@ -87,22 +87,38 @@ FROM yearly_stats
 ORDER BY start_year ASC;
 
 -- name: nc_rtp_site_leaderboard
+WITH normalized_nc_sites AS (
+    SELECT
+        t.nct_id,
+        t.overall_status,
+        t.enrollment_count,
+        CASE
+            WHEN l.facility IS NULL OR TRIM(l.facility) = '' THEN 'Unspecified Facility'
+            WHEN LOWER(l.facility) LIKE 'for additional information%'
+              OR LOWER(l.facility) LIKE '%contact 1-877%'
+              OR LENGTH(TRIM(l.facility)) > 100
+                THEN 'Sponsor-Redacted Site (Contact Sponsor)'
+            ELSE TRIM(l.facility)
+        END AS facility,
+        COALESCE(NULLIF(TRIM(l.city), ''), 'Unspecified City') AS city,
+        l.latitude,
+        l.longitude
+    FROM trials AS t
+    INNER JOIN trial_locations AS l
+        ON l.nct_id = t.nct_id
+    WHERE LOWER(COALESCE(l.state, '')) IN ('north carolina', 'nc')
+)
 SELECT
-    COALESCE(NULLIF(TRIM(l.facility), ''), 'Unspecified Facility') AS facility,
-    COALESCE(NULLIF(TRIM(l.city), ''), 'Unspecified City') AS city,
+    facility,
+    city,
     'North Carolina' AS state,
-    COUNT(DISTINCT t.nct_id) AS total_trials,
-    SUM(CASE WHEN t.overall_status = 'RECRUITING' THEN 1 ELSE 0 END) AS recruiting_trials,
-    COALESCE(SUM(COALESCE(t.enrollment_count, 0)), 0) AS total_enrollment,
-    ROUND(AVG(l.latitude), 4) AS latitude,
-    ROUND(AVG(l.longitude), 4) AS longitude
-FROM trials AS t
-INNER JOIN trial_locations AS l
-    ON l.nct_id = t.nct_id
-WHERE LOWER(COALESCE(l.state, '')) IN ('north carolina', 'nc')
-GROUP BY
-    COALESCE(NULLIF(TRIM(l.facility), ''), 'Unspecified Facility'),
-    COALESCE(NULLIF(TRIM(l.city), ''), 'Unspecified City')
+    COUNT(DISTINCT nct_id) AS total_trials,
+    SUM(CASE WHEN overall_status = 'RECRUITING' THEN 1 ELSE 0 END) AS recruiting_trials,
+    COALESCE(SUM(COALESCE(enrollment_count, 0)), 0) AS total_enrollment,
+    ROUND(AVG(latitude), 4) AS latitude,
+    ROUND(AVG(longitude), 4) AS longitude
+FROM normalized_nc_sites
+GROUP BY facility, city
 ORDER BY total_trials DESC, recruiting_trials DESC, total_enrollment DESC, facility ASC;
 
 -- name: ml_training_dataset

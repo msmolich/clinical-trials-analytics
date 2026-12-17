@@ -384,14 +384,18 @@ def render_sql_lab_tab(db_path: Path) -> None:
     st.markdown("### 4. NC / Research Triangle Park (RTP) Site Leaderboard")
     df_nc = pd.DataFrame(run_query(db_path, "nc_rtp_site_leaderboard"))
     if not df_nc.empty:
-        top_nc = df_nc.head(15)
+        top_nc = df_nc.head(15).copy()
+        top_nc["facility_label"] = top_nc["facility"].apply(
+            lambda s: (s[:44] + "...") if isinstance(s, str) and len(s) > 47 else s
+        )
         fig4 = px.bar(
             top_nc,
             x="total_trials",
-            y="facility",
+            y="facility_label",
             color="city",
             orientation="h",
-            hover_data=["recruiting_trials", "total_enrollment", "state"],
+            hover_data=["facility", "recruiting_trials", "total_enrollment", "state"],
+            labels={"facility_label": "Facility", "total_trials": "Total Trials"},
             title="Top North Carolina / RTP Research Facilities",
         )
         fig4.update_layout(yaxis={"categoryorder": "total ascending"})
